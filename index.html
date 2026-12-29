@@ -26,9 +26,20 @@ svg{width:100%;height:44px}small{color:#43556a}.print{display:none}
 table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border:1px solid #555;padding:4px;text-align:left;vertical-align:top}
 @media print{header,nav,main{display:none}.print{display:block;background:#fff;color:#000}.page{page-break-after:always}.ttd{display:flex;justify-content:space-between;margin-top:30px;text-align:center}}
 .kep .edit,.kep .adm,.wali .adm{display:none!important}
+.wali .imp{display:none!important}
+body{background:linear-gradient(180deg,#dcecff 0,#f6f8fc 320px);min-height:100vh}
+header{background:linear-gradient(120deg,#123c69,#1d6fa5 60%,#118a7e);border:0;border-radius:0 0 22px 22px;box-shadow:0 4px 14px #123c6933}
+nav#nv{position:sticky;top:0;z-index:5;background:#ffffffee;border-radius:0 0 14px 14px}nav[hidden],nav button[hidden]{display:none}
+nav button{background:#fff;color:var(--b);border-color:#d5e1ee}
+section{border:0;border-radius:18px;box-shadow:0 3px 14px #123c6917;padding:16px}
+h2{border-left:6px solid var(--a);padding-left:10px}h3{margin-top:18px;padding:6px 10px;background:#eaf3ff;border-radius:10px}
+button,.btn{border-radius:12px}input,select,textarea{border-radius:12px}.bar i{background:linear-gradient(90deg,#1d6fa5,#17a589)}
+.pilih{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:18px;margin-bottom:12px;border:0;border-radius:18px;background:#fff;color:var(--t);box-shadow:0 3px 14px #123c6922;font-size:1.1rem}
+.pilih span{font-size:2.4rem}.pilih small{display:block;font-weight:400}
+.chip{display:inline-block;background:#fff;border:1px solid var(--l);border-radius:99px;padding:5px 11px;margin:3px;font-size:.85rem}
 </style></head><body>
 <header><b>CAKRA</b><br>Catatan Karakter dan Rekam Akhlak</header>
-<nav><button id="ns" onclick="go('s')">Siswa</button><button id="ng" onclick="go('g')">Guru</button></nav>
+<nav id="nv" hidden><button onclick="go('h')">🏠 Beranda</button><button onclick="kembali()">← Kembali</button><button id="kl" onclick="keluar()">⎋ Keluar</button></nav>
 <main id="m"></main><div id="p" class="print"></div>
 <script src="config.js"></script><script>
 const H=['Bangun Pagi','Beribadah','Berolahraga','Makan Sehat & Bergizi','Gemar Belajar','Bermasyarakat','Tidur Cepat'];
@@ -42,7 +53,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const today=()=>iso(new Date()),add=(s,n)=>{let d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
 const uid=()=>Math.random().toString(36).slice(2,9);
-const KEY='cakra1';let S,ok=true,mode='s',sid='',auth=false,per='Bulanan',ref=today(),view='';
+const KEY='cakra1';let S,ok=true,mode='h',sid='',auth=false,per='Bulanan',ref=today(),view='';
 function demo(){
  let x=7,r=()=>(x=(x*48271)%2147483647)/2147483647;
  const st=[['Ayu Lestari',.85],['Bima Saputra',.55],['Citra Dewi',.72],['Dimas Pratama',.4]].map(([n,q],k)=>{
@@ -67,7 +78,7 @@ async function sinkron(){if(!SERVER||!cred)return;
   S.s=S.s.filter(x=>ada.has(x.id)||Object.values(x.e).some(e=>e.p));
   if(r.role==='Admin'){S.pin=cred.p;if(r.kpin)S.kpin=r.kpin;role='adm'}else{if(S.pin==='1234')S.pin='x'+uid();if(r.role==='Kepsek'){S.kpin=cred.p;role='kep'}else{const g=guruBaru(r.role);g.pin=cred.p;role=g.id}}
   if(!S.s.some(x=>x.k===S.kls)&&S.s[0])S.kls=S.s[0].k;
-  auth=true;sid='';save();render();alert('Data terbaru sudah diambil.')}
+  auth=true;sid='';save();undo=[];redo=[];render();alert('Data terbaru sudah diambil.')}
  catch(x){alert('Tidak bisa terhubung. Menampilkan data yang tersimpan di HP.')}}
 function masukOnline(){cred={n:V('on'),p:V('op')};sinkron()}
 async function kirimMaster(){if(!cred||!confirm('Ganti daftar siswa dan guru di server dengan data di HP ini?'))return;
@@ -80,7 +91,7 @@ const label=()=>isWali()?'Kelompok '+waliNama(role):'Kelas '+S.kls;
 function guruBaru(n){let g=S.g.find(g=>g.n.toLowerCase()===n.toLowerCase());if(!g)S.g.push(g={id:uid(),n,pin:''});return g}
 const opsiWali=v=>`<option value="">Belum ada wali</option>${S.g.map(g=>`<option value="${g.id}" ${g.id===v?'selected':''}>${esc(g.n)}</option>`).join('')}`;
 function ubah(id,k,v){const x=S.s.find(s=>s.id===id);v=v.trim();if(k==='n'&&!v)return render();x[k]=v;save();render()}
-function semuaWali(v){inK().forEach(x=>x.w=v);save();render()}
+function semuaWali(v){if(!confirm(`Tetapkan ${waliNama(v)||'tanpa wali'} untuk SEMUA ${inK().length} siswa kelas ${S.kls}?`))return render();inK().forEach(x=>x.w=v);save();render()}
 function guruTab(){return`<section><h2>Guru wali</h2>${S.g.map(g=>`<b>${S.s.filter(x=>x.w===g.id).length} siswa</b><input aria-label="Nama guru" value="${esc(g.n)}" onchange="guruUbah('${g.id}','n',this.value)"><input aria-label="PIN guru" inputmode="numeric" maxlength="4" placeholder="PIN 4 angka" value="${esc(g.pin)}" onchange="guruUbah('${g.id}','pin',this.value)"><button class="alt" onclick="fileWali('${g.id}')">Buat file untuk guru ini</button> <button class="alt" onclick="guruHapus('${g.id}')">Hapus guru</button><hr>`).join('')}
  <input id="gn" placeholder="Nama guru baru"><input id="gp" inputmode="numeric" maxlength="4" placeholder="PIN 4 angka"><button onclick="guruTambah()">Tambah guru wali</button></section>
  <section><h2>PIN kepala sekolah</h2><input inputmode="numeric" maxlength="4" value="${esc(S.kpin)}" onchange="if(/^(\\d{4})?$/.test(this.value)){S.kpin=this.value;save()}else alert('PIN harus 4 angka.')"></section>`}
@@ -100,11 +111,22 @@ async function gab(f){try{const j=bersihkan(JSON.parse(await f.text()));let n=0;
 function cadangan(){const g=`<label>Gabungkan file JSON (data lama tidak dihapus)<input type="file" accept=".json" onchange="gab(this.files[0])"></label>`;
  if(isWali())return`<section><h2>Kirim dan terima data</h2><button onclick="unduh('laporan-wali-${today()}.json',paket(role,'x'))">Unduh data kelompok saya</button><p><small>Kirim file ini ke Admin.</small></p>${g}</section>`;
  return`<section><h2>Cadangan data</h2><button onclick="ex('json')">Ekspor JSON</button> <button onclick="ex('csv')">Ekspor CSV</button><br><label>Pulihkan cadangan JSON/CSV (JSON mengganti semua data)<input type="file" accept=".json,.csv" onchange="im(this.files[0])"></label>${g}</section>`}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){ok=false}if(!S)S=demo();S.s.forEach(x=>x.k=x.k||S.kls);S.g=S.g||[];S.kpin=S.kpin||'';save()}
+let undo=[],redo=[],jejak=null;
+const potret=()=>JSON.stringify([S.s,S.g,S.kpin]);
+function rekamJejak(){const now=potret();if(mode==='g'&&auth&&role==='adm'&&jejak&&now!==jejak){undo.push(jejak);if(undo.length>20)undo.shift();redo=[]}jejak=now}
+function langkah(dari,ke){if(!dari.length)return alert('Tidak ada perubahan lagi.');ke.push(potret());[S.s,S.g,S.kpin]=JSON.parse(dari.pop());jejak=potret();sid='';save();render()}
+const IK=['🌅','🤲','🏃','🥗','📚','🤝','😴'];let murid='';
+function beranda(){const x=S.s.find(s=>s.id===murid),j=new Date().getHours(),salam=j<11?'Selamat pagi':j<15?'Selamat siang':j<18?'Selamat sore':'Selamat malam';
+ return`<h2>${salam}! 👋</h2><button class="pilih" id="ns" onclick="go('s')"><span>🎒</span><div>${x?'Lanjutkan: '+esc(x.n):'Saya Siswa'}<small>Isi jurnal dan foto kegiatan</small></div></button>
+ <button class="pilih" id="ng" onclick="go('g')"><span>🧑‍🏫</span><div>Guru, Admin, Kepala Sekolah<small>Pantau perkembangan siswa</small></div></button>
+ <section><h2>7 Kebiasaan Anak Indonesia Hebat</h2>${H.map((h,i)=>`<span class="chip">${IK[i]} ${h}</span>`).join('')}</section>`}
+function keluar(){auth=false;role='';cred=null;murid=sid='';mode='h';view='';tab='r';undo=[];redo=[];render();scrollTo(0,0)}
+function kembali(){if(mode==='g'&&auth){if(sid){sid='';return render()}if(tab!=='r'){tab='r';return render()}}go('h')}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){ok=false}if(!S)S=demo();if(window.SERVER)S.s=S.s.filter(x=>!x.demo);S.s.forEach(x=>x.k=x.k||S.kls);S.g=S.g||[];S.kpin=S.kpin||'';save()}
 const classes=()=>[...new Set([S.kls,...S.s.map(x=>x.k)])].sort(),inK=()=>S.s.filter(x=>isWali()?x.w===role:x.k===S.kls);
 let tab='r';
 const pilihKelas=()=>`<label>Kelas<select onchange="S.kls=this.value;sid='';save();render()">${classes().map(k=>`<option ${k===S.kls?'selected':''}>${esc(k)}</option>`).join('')}</select></label>`;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));ok=true}catch(e){ok=false}}
+function save(){rekamJejak();try{localStorage.setItem(KEY,JSON.stringify(S));ok=true}catch(e){ok=false}}
 const find=()=>S.s.find(x=>x.id===sid);
 function streak(s){let d=today(),n=0;if(!s.e[d])d=add(d,-1);while(s.e[d]){n++;d=add(d,-1)}return n}
 function range(){
@@ -124,25 +146,25 @@ function trend(list){
  return`<small>${a} s.d. ${b}, kiri ke kanan. Titik kosong berarti belum ada data.</small>`+H.map((h,j)=>{
   let c=pts.map((p,i)=>p[j]==null?null:[6+i*288/Math.max(k-1,1),40-p[j]*.36]).filter(Boolean);
   return`<div class="row"><span style="width:38%">${h}</span><svg viewBox="0 0 300 44" preserveAspectRatio="none" role="img" aria-label="Tren ${h}: ${pts.map(p=>p[j]??'kosong').join(', ')}"><path d="M0 40H300" stroke="#b8c6d6"/><polyline fill="none" stroke="#123c69" stroke-width="3" points="${c.join(' ')}"/>${c.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#e09a00"/>`).join('')}</svg></div>`}).join('')}
-function go(m){if(m!=='g')auth=false;mode=m;view='';sid='';render()}
+function go(m){if(mode==='s')murid=sid;undo=[];redo=[];if(m!=='g')auth=false;mode=m;view='';sid=m==='s'?murid:'';render();scrollTo(0,0)}
 function render(){
  document.body.className=mode==='g'&&auth?(role==='kep'?'kep':isWali()?'wali':''):'';
- $('ns').className=mode==='s'?'':'alt';$('ng').className=mode==='g'?'':'alt';
- $('m').innerHTML=(ok?'':'<section><b>Penyimpanan diblokir browser. Data akan hilang saat ditutup. Buka file ini di Chrome, di luar mode penyamaran.</b></section>')+(mode==='s'?siswa():auth?guru():`${SERVER?`<section><h2>Masuk online</h2><input id="on" placeholder="Nama guru, Admin, atau Kepsek"><input id="op" type="password" inputmode="numeric" placeholder="PIN"><button onclick="masukOnline()">Masuk dan ambil data</button></section>`:''}<section><h2>Masuk sebagai guru atau admin</h2><label>Masuk sebagai<select id="rl"><option value="adm">Admin</option><option value="kep">Kepala Sekolah</option>${S.g.map(g=>`<option value="${g.id}">Guru wali: ${esc(g.n)}</option>`).join('')}</select></label><label>PIN 4 digit<input id="pin" type="password" inputmode="numeric" maxlength="4"></label><button onclick="login()">Masuk</button></section>`)}
+ $('nv').hidden=mode==='h';$('kl').hidden=!(mode==='g'&&auth||mode==='s'&&sid);
+ $('m').innerHTML=(ok?'':'<section><b>Penyimpanan diblokir browser. Data akan hilang saat ditutup. Buka file ini di Chrome, di luar mode penyamaran.</b></section>')+(mode==='h'?beranda():mode==='s'?siswa():auth?guru():`${SERVER?`<section><h2>Masuk online</h2><input id="on" placeholder="Nama guru, Admin, atau Kepsek"><input id="op" type="password" inputmode="numeric" placeholder="PIN"><button onclick="masukOnline()">Masuk dan ambil data</button></section>`:''}<section><h2>Masuk sebagai guru atau admin</h2><label>Masuk sebagai<select id="rl"><option value="adm">Admin</option><option value="kep">Kepala Sekolah</option>${S.g.map(g=>`<option value="${g.id}">Guru wali: ${esc(g.n)}</option>`).join('')}</select></label><label>PIN 4 digit<input id="pin" type="password" inputmode="numeric" maxlength="4"></label><button onclick="login()">Masuk</button></section>`)}
 function login(){const r=V('rl'),p=r==='adm'?S.pin:r==='kep'?S.kpin:S.g.find(g=>g.id===r)?.pin;if(p&&V('pin')===p){auth=true;role=r;tab='r';sid='';cred={n:r==='adm'?'Admin':r==='kep'?'Kepsek':waliNama(r),p};render()}else alert(p?'PIN salah.':'PIN belum dibuat oleh Admin.')}
 function pick(i){sid=i;render()}
 function siswa(){
  const s=find();
  if(!s)return`<section><h2>Masuk sebagai siswa</h2>${pilihKelas()}<label>Kelas lain (isi jika kelasmu tidak ada di pilihan)<input id="kb"></label><label>Nama lengkap<input id="nn" autocomplete="off"></label><label>Tanggal lahir (sebagai kata sandi)<input type="date" id="tl"></label><button onclick="masuk()">Masuk</button> <button class="alt" onclick="masuk(1)">Saya siswa baru</button></section>`;
  const a=add(today(),-29),st=stat([s],a,today()),d=view||today(),e=s.e[d];
- return`<section><div class="row"><h2>Halo, ${esc(s.n)}</h2><button class="alt" onclick="go('s')">Keluar</button></div>
+ return`<section><div class="row"><h2>Halo, ${esc(s.n)}</h2></div>
  <div class="streak">${streak(s)} Hari Konsisten!</div><p><b>${semangat(s)}</b></p></section>
  <section><h2>Jurnal harian</h2><label>Tanggal (bisa isi hari yang terlewat)<input type="date" id="tg" value="${d}" max="${today()}" onchange="view=this.value;render()"></label>
- ${H.map((h,i)=>`<h3>${h}</h3>${O[i].map((t,j)=>`<div class="op" style="grid-template-columns:1fr;margin-bottom:5px"><label><input type="radio" name="h${i}" value="${2-j}" ${e&&e.h[i]===2-j?'checked':''}>${t}</label></div>`).join('')}<label><small>${Q[i]}</small><input id="k${i}" ${i===0||i===6?`type="time" onchange="jam(${i},this.value)"`:'maxlength="60"'} value="${esc(e?.t?.[i])}"></label>`).join('')}
+ ${H.map((h,i)=>`<h3>${IK[i]} ${h}</h3>${O[i].map((t,j)=>`<div class="op" style="grid-template-columns:1fr;margin-bottom:5px"><label><input type="radio" name="h${i}" value="${2-j}" ${e&&e.h[i]===2-j?'checked':''}>${t}</label></div>`).join('')}<label><small>${Q[i]}</small><input id="k${i}" ${i===0||i===6?`type="time" onchange="jam(${i},this.value)"`:'maxlength="60"'} value="${esc(e?.t?.[i])}"></label>`).join('')}
  <label>Hal baik yang kamu lakukan minggu ini (1-2 kalimat)<textarea id="rf" maxlength="200">${esc(e?.f)}</textarea></label>
  <label><input type="checkbox" id="or" ${e?.o?'checked':''}>Laporan ini telah diketahui oleh Orang Tua/Wali</label><br><button onclick="isi()">Simpan jurnal</button></section>
  <section><h2>Progresmu 30 hari</h2><small>Terisi ${st.n} dari 30 hari</small>${H.map((h,i)=>meter(h,st.p[i])).join('')}</section>
- ${fotoSiswa(s)}<section><h2>Kirim ke guru</h2><small>Tulis pesan sekarang, WhatsApp mengirimnya saat ada sinyal.</small><select id="jk"><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option></select><button onclick="kirim()">Kirim Rekap ke Guru via WA</button> <button class="alt" onclick="kirim(1)">Salin pesan</button><textarea id="out" rows="4" hidden></textarea></section>`}
+ ${fotoSiswa(s)}<section><details><summary><b>Cadangan: kirim rekap lewat WA</b></summary><small>Tulis pesan sekarang, WhatsApp mengirimnya saat ada sinyal.</small><select id="jk"><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option></select><button onclick="kirim()">Kirim Rekap ke Guru via WA</button> <button class="alt" onclick="kirim(1)">Salin pesan</button><textarea id="out" rows="4" hidden></textarea></details></section>`}
 function masuk(baru){if(V('kb'))S.kls=V('kb');const n=V('nn').replace(/\s+/g,' '),t=V('tl');if(!n||!t)return alert('Isi nama lengkap dan tanggal lahir.');
  let x=inK().find(s=>s.n.toLowerCase()===n.toLowerCase());
  if(!x){if(!baru)return alert('Nama belum terdaftar di kelas ini. Periksa ejaan, atau tekan Saya siswa baru.');x=student(n)}
@@ -168,9 +190,9 @@ function impor(){
  save();render();alert(codes.length?`${n} jurnal masuk. ${bad} kode rusak atau milik wali lain.`:'Kode tidak ditemukan. Tempel pesan WA secara utuh.')}
 function guru(){
  const s=find(),list=s?[s]:inK(),[a,b]=range(),st=stat(list,a,b),days=Math.round((new Date(b)-new Date(a))/864e5)+1;
- return`${SERVER?`<button onclick="sinkron()">Sinkronkan data</button> ${role==='adm'?'<button class="alt" onclick="kirimMaster()">Kirim daftar siswa & guru ke server</button>':''}`:''}<div class="row">${(role==='adm'?[['r','Rekap'],['k','Siswa'],['w','Guru Wali'],['c','Data']]:role==='kep'?[['r','Rekap']]:[['r','Rekap'],['c','Kirim Data']]).map(([t,l])=>`<button style="flex:1" class="${tab===t?'':'alt'}" onclick="tab='${t}';sid='';render()">${l}</button>`).join('')}</div>
+ return`${SERVER?`<button onclick="sinkron()">Sinkronkan data</button> ${role==='adm'?'<button class="alt" onclick="kirimMaster()">Kirim daftar siswa & guru ke server</button>':''}`:''}${role==='adm'?'<button onclick="langkah(undo,redo)">↶ Urungkan</button> <button class="alt" onclick="langkah(redo,undo)">↷ Ulangi</button>':''}<div class="row">${(role==='adm'?[['r','Rekap'],['k','Siswa'],['w','Guru Wali'],['c','Data']]:role==='kep'?[['r','Rekap']]:[['r','Rekap']]).map(([t,l])=>`<button style="flex:1" class="${tab===t?'':'alt'}" onclick="tab='${t}';sid='';render()">${l}</button>`).join('')}</div>
  ${tab==='r'||tab==='k'?(isWali()?'':pilihKelas()):''}${tab==='w'?guruTab():''}
- ${tab==='r'?`<section class="edit"><h2>Impor laporan siswa</h2><textarea id="kd" rows="3" placeholder="Tempel satu atau beberapa pesan WA di sini"></textarea><button onclick="impor()">Masukkan ke rekap</button></section>
+ ${tab==='r'?`<section class="edit imp"><h2>Impor laporan siswa</h2><textarea id="kd" rows="3" placeholder="Tempel satu atau beberapa pesan WA di sini"></textarea><button onclick="impor()">Masukkan ke rekap</button></section>
  <section><h2>Dashboard ${esc(label())}</h2><button onclick="rekap()">Unduh progres siswa (Excel)</button><select onchange="sid=this.value;render()"><option value="">Semua siswa</option>${inK().map(x=>`<option value="${x.id}" ${x.id===sid?'selected':''}>${esc(x.n)}</option>`).join('')}</select>
  <select onchange="per=this.value;render()">${['Harian','Mingguan','Bulanan','Semester'].map(x=>`<option ${x===per?'selected':''}>${x}</option>`).join('')}</select>
  <label>Sampai tanggal<input type="date" value="${ref}" onchange="ref=this.value||today();render()"></label>
